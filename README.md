@@ -6,6 +6,24 @@
 
 Daily Banxico FIX 2010–2026, walk-forward from 2015. Full risk note: [`report/report.md`](report/report.md). Every method in plain language, plus the stage log: [`NOTES.md`](NOTES.md). Project rules: [`CONSTITUTION.md`](CONSTITUTION.md). Full build history and results: [`HISTORY.md`](HISTORY.md).
 
+## How it works
+
+```mermaid
+flowchart LR
+    D["Banxico FIX + TIIE<br/>FRED VIX, Fed funds, WTI<br/>yfinance OHLC"] --> P["fx.parquet<br/>macro lagged 1 day<br/>carry = (US − MX)/252"]
+    P --> A["Part A · direction<br/>walk-forward logit / LightGBM<br/>costs + carry backtest"]
+    A --> AT["edge tests<br/>binomial · DM · bootstrap<br/>Bonferroni · execution lag"]
+    P --> B["Part B · volatility<br/>EWMA · GARCH · GJR · HAR · LightGBM"]
+    B --> V["99% VaR / ES<br/>t · FHS · HS-250"]
+    V --> VT["Kupiec · Christoffersen<br/>Basel traffic light"]
+    VT --> L["position limit"]
+    B --> C["vol-targeted carry trade"]
+```
+
+Full walkthrough with every result and chart: **[docs/OVERVIEW.md](docs/OVERVIEW.md)**.
+
+![results overview](report/figures/results_overview.png)
+
 ## Results at a glance
 
 | Question | Answer |

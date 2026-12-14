@@ -78,6 +78,46 @@ def headline_figure(cfg: dict) -> None:
     plt.close(fig)
 
 
+def overview_figure(cfg: dict) -> None:
+    """Results overview: volatility-model ranking and VaR breaches vs the Kupiec acceptance band."""
+    from src.var_backtest import kupiec_pof
+
+    ev = _t("b1_vol_eval_r2", index_col=0).sort_values("QLIKE", ascending=False)
+    vb = _t("b3_var_backtest", index_col=[0, 1])
+    p = 1 - cfg["var"]["var_level"]
+    T = int(vb["T"].iloc[0])
+    ok = [x for x in range(0, 4 * int(T * p)) if kupiec_pof(np.r_[np.ones(x, int), np.zeros(T - x, int)], p)[1] > 0.05]
+    lo, hi = min(ok), max(ok)
+
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(13, 5), gridspec_kw={"width_ratios": [1, 1.6]})
+    colors = ["#d62728" if m == "LightGBM" else ("#2ca02c" if i == len(ev) - 1 else "#1f77b4") for i, m in enumerate(ev.index)]
+    a1.barh(ev.index, ev["QLIKE"], color=colors)
+    for i, (m, r) in enumerate(ev.iterrows()):
+        a1.text(r.QLIKE + 0.003, i, f"{r.QLIKE:.3f}" + ("" if np.isnan(r.DM_p_two) else (f"  (DM p {r.DM_p_two:.2f})" if r.DM_p_two >= 0.01 else "  (DM p < 0.01)")),
+                va="center", fontsize=8)
+    a1.set_xlim(ev["QLIKE"].min() - 0.05, ev["QLIKE"].max() + 0.07)
+    a1.set_xlabel("QLIKE vs r², lower is better")
+    a1.set_title("B1 · Volatility forecasts, 2015–2026\n(green = best; red = failed model)", fontsize=10)
+    style_ax(a1)
+
+    order = vb.xs("long MXN", level="exposure").sort_values("breaches").index
+    y = np.arange(len(order))
+    mxn = vb.xs("long MXN", level="exposure").loc[order, "breaches"]
+    usd_ = vb.xs("long USD", level="exposure").loc[order, "breaches"]
+    a2.axvspan(lo, hi, color="#2ca02c", alpha=0.12, label=f"Kupiec passes at 5% ({lo}–{hi} breaches)")
+    a2.axvline(T * p, color="#2ca02c", lw=1, ls="--", label=f"expected = {T * p:.0f}")
+    a2.barh(y + 0.2, mxn, 0.4, color="#d62728", label="long MXN (loses when peso weakens)")
+    a2.barh(y - 0.2, usd_, 0.4, color="#1f77b4", label="long USD (loses when peso strengthens)")
+    a2.set_yticks(y, order)
+    a2.set_xlabel(f"99% VaR breaches in {T:,} days")
+    a2.set_title("B3 · VaR backtest: breaches by model and exposure", fontsize=10)
+    a2.legend(fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.13), ncol=2, frameon=False)
+    style_ax(a2)
+    fig.tight_layout()
+    fig.savefig(FIG / "results_overview.png", dpi=150, bbox_inches="tight")
+    plt.close(fig)
+
+
 def build_report(cfg: dict) -> str:
     df = load_fx()
     meta = pd.read_csv(PROCESSED / "a4_meta.csv", index_col=0).iloc[:, 0]
@@ -215,6 +255,7 @@ def main() -> None:
     cfg = load_config()
     banner("Report")
     headline_figure(cfg)
+    overview_figure(cfg)
     (ROOT / "report" / "report.md").write_text(build_report(cfg))
     print("  wrote report/report.md and report/figures/headline.png")
 
