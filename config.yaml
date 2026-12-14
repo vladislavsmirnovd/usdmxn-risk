@@ -1,0 +1,77 @@
+# All assumptions of the project live here. Nothing below was tuned on the
+# 2015+ evaluation period: values come from the project spec or are fixed
+# a priori and documented in NOTES.md.
+
+random_seed: 42
+
+data:
+  start: "2010-01-04"          # first FIX day used
+  download_start: "2009-11-01" # extra history so day-1 lags exist
+  banxico_fix: SF43718         # USD/MXN FIX, pesos per dollar
+  banxico_tiie: SF43783        # TIIE 28d, % per year
+  fred:
+    vix: VIXCLS
+    us_rate: DFF
+    oil: DCOILWTICO
+  yf_ticker: "MXN=X"
+  max_ffill_days: 5            # forward-fill macro series at most this many business days
+  macro_lag_bdays: 1           # macro / US data enter features with a one-business-day lag
+  trading_days: 252
+
+periods:
+  eval_start: "2015-01-01"     # walk-forward evaluation starts here; 2010-2014 = training only
+
+stress_windows:
+  "US election (Nov 2016)": ["2016-11-01", "2016-11-30"]
+  "COVID (Mar 2020)": ["2020-03-01", "2020-03-31"]
+  "MX election (Jun 2024)": ["2024-06-01", "2024-06-30"]
+
+direction:
+  signal_threshold: 0.02            # primary threshold, fixed by the spec
+  threshold_grid: [0.0, 0.02, 0.05] # every threshold tried (counts towards Bonferroni)
+  logit_C: 1.0                      # inverse L2 strength, sklearn default
+  oil_ret_clip: 0.5                 # WTI went negative in Apr 2020; clip 5d oil return
+  lgbm:
+    num_leaves: 15
+    learning_rate: 0.03
+    n_estimators: 300
+    min_child_samples: 50
+    subsample: 0.8
+    subsample_freq: 1
+    colsample_bytree: 0.8
+    early_stopping_frac: 0.2       # last 20% of the training window (by time)
+    early_stopping_rounds: 30
+
+backtest:
+  cost_bps_per_side: 3
+  cost_grid_bps: [1, 3, 5, 10]
+  n_random_strategies: 1000
+  n_bootstrap: 2000
+  block_length: 20
+  alpha: 0.05
+
+vol:
+  vol_window_days: 1000
+  refit_every_days: 20
+  ewma_lambda: 0.94
+  ewma_init_days: 100
+  har_floor_frac: 0.05        # HAR forecast floored at 5% of the window's mean r^2
+  lgbm_log_eps: 0.001         # epsilon in log(r^2 + eps), r in percent
+  parkinson_max_logrange: 0.10  # drop yfinance bars with high/low range > 10% (bad ticks)
+
+var:
+  var_level: 0.99
+  hs_window: 250
+  traffic_light_window: 250
+  green_max: 4
+  yellow_max: 9
+
+vol_target:
+  target_vol_annual: 0.10
+  max_leverage: 2.0
+
+limits:
+  exposure_usd: 10000000          # illustrative USD 10M peso exposure
+  capital_usd: 50000000           # illustrative capital allocated to the FX book
+  var_share_of_capital: 0.005     # daily 99% VaR must stay below 0.5% of capital
+  stressed_var_quantile: 0.95     # size the static limit on the 95th pct of daily VaR

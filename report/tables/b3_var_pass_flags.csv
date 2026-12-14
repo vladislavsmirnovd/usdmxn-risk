@@ -1,0 +1,12 @@
+model,passes_long_MXN,passes_long_USD
+EWMA FHS,True,True
+EWMA t,False,True
+GARCH FHS,True,True
+GARCH t,True,False
+GJR-GARCH FHS,True,True
+GJR-GARCH t,True,False
+HAR FHS,False,False
+HAR t,True,True
+HS-250,False,True
+LightGBM FHS,False,False
+LightGBM t,False,True
