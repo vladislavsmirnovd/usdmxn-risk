@@ -1,7 +1,7 @@
 # make all  = download -> dataset -> Part A -> Part B -> report -> tests
 PY ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 
-.PHONY: all setup data direction vol var report test clean
+.PHONY: all setup data direction vol var report test app clean
 
 all: data direction vol var report test
 
@@ -30,6 +30,9 @@ report:
 
 test:
 	$(PY) -m pytest -q
+
+app:
+	$(PY) -m streamlit run app/dashboard.py
 
 clean:
 	rm -f data/processed/*.parquet data/processed/*.csv data/processed/*.pkl data/processed/*.txt

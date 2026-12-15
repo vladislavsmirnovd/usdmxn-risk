@@ -162,3 +162,20 @@ Daily USD/MXN direction is not predictable in a tradable way. Nine model/thresho
 ## 6. Publication
 
 The repository was published on GitHub as `usdmxn-risk` (public) under the author's account.
+
+## 7. Interactive dashboard
+
+An interactive Streamlit + Plotly dashboard was added after publication (`app/dashboard.py`, `make app`). Design choices:
+
+- **No new numbers.** The app reads `data/processed/` and calls the pipeline's own functions:
+  - `positions`, `random_sign_positions`, `binom_tests`, `bootstrap_sharpe`, `dm_test`;
+  - `std_t_quantile` / `std_t_es`, `historical_var`, `kupiec_pof`, `christoffersen`.
+
+  The default view reproduces the report: Sharpe 0.75, Kupiec p 0.117, static limit USD 9.0M. A smoke test (`tests/test_app.py`) checks this, so the test count is now 15.
+- **Raw data stays out of git.** The app runs locally on pipeline outputs, so the "no raw data committed" rule holds.
+- **Changing the VaR level.**
+  - Parametric-t VaR is recomputed at any level from the stored μ, σ² and ν.
+  - HS-250 is recomputed from returns.
+  - FHS quantiles were stored at 99% only, so FHS is shown at 99% (the app says so).
+- **Traffic light at other levels.** The zones come from binomial cut-offs (cumulative probability 95% / 99.99%). At 99% these reproduce Basel's 4 / 9 exactly.
+- **Bilingual.** The interface is in English and Russian, with a metrics glossary and Kupiec / multiple-testing calculators for interview preparation.
