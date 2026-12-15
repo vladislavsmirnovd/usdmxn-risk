@@ -1,6 +1,6 @@
 # Project overview: how it works and everything it found
 
-This is the long version: what the project does, how the pipeline is built, what every stage computes and every result, with the charts. Short version: [README](../README.md). Risk note: [report/report.md](../report/report.md). Methods in plain language and interview answers: [NOTES.md](../NOTES.md). Rules: [CONSTITUTION.md](../CONSTITUTION.md). Build log: [HISTORY.md](../HISTORY.md).
+This is the long version: what the project does, how the pipeline is built, what every stage computes and every result, with the charts. Short version: [README](../README.md). Risk note: [report/report.md](../report/report.md). Methods in plain language and interview answers: [NOTES.md](../NOTES.md). Rules: [CONSTITUTION.md](../CONSTITUTION.md). Build log: [HISTORY.md](../HISTORY.md). Interactive dashboard: [section 8](#8-interactive-dashboard).
 
 ![headline](../report/figures/headline.png)
 
@@ -190,3 +190,76 @@ USD 10M long-MXN position under HAR-t: average 99% VaR **USD 183k**, ES USD 235k
 - Costs are flat; spreads widen in stress.
 - Carry uses policy and interbank rates, not forward points.
 - About 30 expected breaches give Kupiec low power, so several VaR models are statistically indistinguishable.
+
+## 8. Interactive dashboard
+
+`make app` opens a Streamlit + Plotly dashboard ([`app/dashboard.py`](../app/dashboard.py)) at `http://localhost:8501`.
+
+- **No new numbers.** It reads the pipeline outputs and recomputes every metric live with the project's own functions, so the default settings reproduce this document exactly. A smoke test enforces that.
+- **Languages.** English and Russian.
+- **Period.** The sidebar sets the evaluation period for every tab: the full 2015+ sample, ±3 months around each stress window, or any range of years.
+
+```mermaid
+flowchart LR
+    P[("data/processed/<br/>pipeline outputs")] --> APP["app/dashboard.py"]
+    SRC["src/ functions<br/>positions · binom_tests · bootstrap_sharpe<br/>dm_test · std_t_quantile · kupiec_pof<br/>christoffersen · historical_var"] --> APP
+    APP --> T1["A · Direction"]
+    APP --> T2["B1 · Volatility"]
+    APP --> T3["B2–B3 · VaR"]
+    APP --> T4["B4 · Vol targeting"]
+    APP --> T5["B5 · Limits"]
+    APP --> T6["Metrics explained"]
+```
+
+### Overview
+
+Price history with the stress windows, fat-tailed returns against a normal curve, and the headline results.
+
+![overview tab](img/dashboard_overview.png)
+
+### A · Direction: watch the edge disappear
+
+- **Controls:** model, confidence threshold, costs, execution delay, carry on or off.
+- **Recomputed:** Sharpe, drawdown, turnover, hit rate, the matched binomial test against the Bonferroni threshold, a block-bootstrap Sharpe interval, the rank among 1,000 random-sign strategies, and the P&L split into spot, carry and costs.
+- **Key experiment:** set the delay to one day. The Sharpe falls from 0.75 to 0.06, the same result as the A4 execution-lag test.
+
+![direction tab](img/dashboard_direction.png)
+
+### B1 · Volatility
+
+Any of the five forecasts can be overlaid on realised 20-day volatility. QLIKE, MSE, Mincer–Zarnowitz and Diebold–Mariano against GARCH are recomputed for the selected period. A small chart shows why QLIKE is the right loss: it punishes under-forecasting risk far more than over-forecasting.
+
+![volatility tab](img/dashboard_volatility.png)
+
+### B2–B3 · VaR and backtests
+
+- **Controls:** 11 models, two exposures, and levels from 95% to 99.5%.
+  - Parametric-t VaR is recomputed from the stored μ, σ² and ν.
+  - HS-250 is recomputed from returns.
+  - FHS is shown at 99%, the only level its quantiles were stored at.
+- **Results:** breaches on the chart, Kupiec, Christoffersen, conditional coverage and the ES ratio, plus a rolling 250-day Basel traffic light. The zones come from binomial cut-offs, which give Basel's 4 / 9 at 99%. A table compares every model.
+
+![VaR tab](img/dashboard_var.png)
+
+### B4 · Volatility targeting
+
+Change the target volatility, the leverage cap, the costs and the sizing model. Three panels show the result: cumulative P&L, position size, and the strategy's realised volatility against the target line.
+
+![vol targeting tab](img/dashboard_vol_target.png)
+
+### B5 · Limits
+
+Change the capital, the VaR budget and the stress quantile, and the dashboard returns:
+- the static limit;
+- the dynamic limit over time;
+- the share of days the budget is broken;
+- the worst day at the limit.
+
+![limits tab](img/dashboard_limits.png)
+
+### Metrics explained
+
+The tab has a Kupiec calculator (accepted breach range for any T and level), a multiple-testing calculator (the chance of a lucky "significant" result, and the Bonferroni threshold) and a glossary of every metric used in the project.
+
+![metrics tab](img/dashboard_metrics.png)
+

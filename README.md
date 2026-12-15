@@ -63,6 +63,12 @@ A sidebar sets the evaluation period, including presets around the three stress 
 | Direction: the edge vanishes with a one-day delay | VaR: breaches and the Basel traffic light |
 |---|---|
 | ![direction tab](docs/img/dashboard_direction.png) | ![VaR tab](docs/img/dashboard_var.png) |
+| **Volatility: five forecasts against realised volatility** | **Vol targeting: P&L, position size and realised volatility** |
+| ![volatility tab](docs/img/dashboard_volatility.png) | ![vol targeting tab](docs/img/dashboard_vol_target.png) |
+| **Limits: VaR budget → static and dynamic limit** | **Metrics: Kupiec and multiple-testing calculators, glossary** |
+| ![limits tab](docs/img/dashboard_limits.png) | ![metrics tab](docs/img/dashboard_metrics.png) |
+
+A walk-through of every tab: [docs/OVERVIEW.md § 8](docs/OVERVIEW.md#8-interactive-dashboard).
 
 ## Data
 
